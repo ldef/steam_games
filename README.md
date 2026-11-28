@@ -15,6 +15,6 @@ Le collecteur utilise uniquement les modules intégrés à Node.js. Les erreurs 
 
 1. Ajoutez les secrets du dépôt `STEAM_API_KEY` et `STEAM_ID` dans **Settings → Secrets and variables → Actions**.
 2. Dans **Settings → Pages**, choisissez **GitHub Actions** comme source de déploiement.
-3. Lancez le workflow **Update Steam library and deploy** depuis l'onglet **Actions**, ou laissez la mise à jour quotidienne planifiée s'exécuter.
+3. Lancez le workflow **Update Steam library and deploy** depuis l'onglet **Actions**, ou laissez la mise à jour quotidienne planifiée s'exécuter. Chaque push sur `main` déclenche également une mise à jour et un déploiement.
 
-Chaque exécution récupère les jeux et succès, puis déploie la page et `data/games.json` sur Pages. Le workflow peut être lancé manuellement à tout moment.
+Chaque exécution récupère les jeux et succès, puis déploie la page et `data/games.json` sur Pages. Le workflow peut aussi être lancé manuellement à tout moment.
