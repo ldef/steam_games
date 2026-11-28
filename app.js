@@ -23,9 +23,10 @@ function formatLastPlayed(timestamp) {
     .format(new Date(timestamp * 1000));
 }
 
-function makeCell(text) {
+function makeCell(text, label) {
   const cell = document.createElement("td");
   cell.textContent = text;
+  cell.dataset.label = label;
   return cell;
 }
 
@@ -118,9 +119,14 @@ function render() {
     nameWrap.append(icon, name);
     nameCell.append(nameWrap);
 
-    row.append(nameCell, makeCell(formatPlaytime(game.playtimeMinutes)), makeCell(formatLastPlayed(game.lastPlayedTimestamp)));
+    row.append(
+      nameCell,
+      makeCell(formatPlaytime(game.playtimeMinutes), "Temps de jeu"),
+      makeCell(formatLastPlayed(game.lastPlayedTimestamp), "Dernier lancement"),
+    );
 
     const achievementsCell = document.createElement("td");
+    achievementsCell.dataset.label = "Succès";
     if (Number.isFinite(game.achievementsUnlocked) && Number.isFinite(game.achievementsTotal)) {
       const percentage = game.achievementsTotal > 0
         ? Math.round((game.achievementsUnlocked / game.achievementsTotal) * 100)
