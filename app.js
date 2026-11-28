@@ -3,6 +3,7 @@ const statusMessage = document.querySelector("#status");
 const tableWrap = document.querySelector("#table-wrap");
 const gameCount = document.querySelector("#game-count");
 const searchInput = document.querySelector("#search");
+const mobileSortSelect = document.querySelector("#mobile-sort");
 const hideZeroAchievementsToggle = document.querySelector("#hide-zero-achievements");
 const completedToggle = document.querySelector("#completed");
 
@@ -71,6 +72,12 @@ function handleSortClick(event) {
   render();
 }
 
+function handleMobileSortChange() {
+  sortKey = mobileSortSelect.value;
+  sortDirection = sortKey === "name" ? "ascending" : "descending";
+  render();
+}
+
 function render() {
   const query = searchInput.value.trim().toLocaleLowerCase("fr");
   const visibleGames = allGames
@@ -80,6 +87,7 @@ function render() {
     .sort(compareGames);
 
   updateSortIndicators();
+  mobileSortSelect.value = sortKey;
   gamesBody.replaceChildren();
   gameCount.textContent = `${visibleGames.length} jeu${visibleGames.length === 1 ? "" : "x"}`;
   if (visibleGames.length === 0) {
@@ -185,6 +193,7 @@ async function loadGames() {
 
 searchInput.addEventListener("input", render);
 document.querySelector("thead").addEventListener("click", handleSortClick);
+mobileSortSelect.addEventListener("change", handleMobileSortChange);
 hideZeroAchievementsToggle.addEventListener("change", render);
 completedToggle.addEventListener("change", render);
 loadGames();

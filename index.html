@@ -27,6 +27,15 @@
             <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
             <input id="search" type="search" placeholder="Rechercher un jeu…" autocomplete="off">
           </label>
+          <label class="mobile-sort-control">
+            <span>Trier par</span>
+            <select id="mobile-sort">
+              <option value="playtime">Temps de jeu</option>
+              <option value="last-played">Dernier lancement</option>
+              <option value="achievements">Succès</option>
+              <option value="name">Nom</option>
+            </select>
+          </label>
           <label class="completed-control">
             <input id="hide-zero-achievements" type="checkbox" checked>
             <span class="checkmark" aria-hidden="true"></span>

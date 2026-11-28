@@ -87,6 +87,8 @@ h1 span { color: var(--accent); }
 .search input { width: 100%; border: 0; outline: 0; color: #eef2f8; background: transparent; font: inherit; }
 .search input::placeholder { color: #8190a2; }
 
+.mobile-sort-control { display: none; }
+
 .completed-control {
   display: flex;
   align-items: center;
@@ -132,17 +134,23 @@ footer span { padding: 0 5px; }
   .page-header { align-items: start; flex-direction: column; gap: 12px; margin-bottom: 26px; }
   .toolbar { flex-wrap: wrap; padding: 14px; }
   .search { flex: 1 1 100%; min-width: 0; }
+  .mobile-sort-control { display: flex; flex: 1 1 100%; align-items: center; gap: 10px; min-width: 0; color: var(--muted); font-size: .84rem; }
+  .mobile-sort-control select { flex: 1; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid #354252; border-radius: 8px; color: #e5ebf3; background: #111821; font: inherit; }
   .completed-control { flex: 1 1 180px; min-width: 0; white-space: normal; }
   .completed-control .checkmark { flex: 0 0 18px; }
   .table-wrap { overflow: visible; }
   table, tbody { display: block; width: 100%; }
   thead { display: none; }
   tbody { display: grid; gap: 10px; padding: 12px; }
-  tbody tr { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
+  tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
   tbody tr:hover { background: transparent; }
-  td { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 10px 12px; border-top: 1px solid rgb(40 51 64 / 75%); font-size: .84rem; text-align: right; }
-  td:first-child { display: block; width: auto; padding: 12px; border-top: 0; }
-  td:not(:first-child)::before { color: var(--muted); content: attr(data-label); text-align: left; }
+  td { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; min-width: 0; padding: 9px 10px; border-top: 1px solid rgb(40 51 64 / 75%); font-size: .8rem; text-align: left; }
+  td:first-child { grid-column: 1; grid-row: 1; display: block; width: auto; padding: 11px 8px 11px 11px; border-top: 0; }
+  td:nth-child(2) { grid-column: 2; grid-row: 1; align-items: flex-end; padding-right: 11px; border-top: 0; white-space: nowrap; }
+  td:nth-child(3) { grid-column: 1; grid-row: 2; }
+  td:nth-child(4) { grid-column: 2; grid-row: 2; align-items: flex-end; text-align: right; }
+  td:nth-child(3)::before, td:nth-child(4)::before { color: var(--muted); content: attr(data-label); font-size: .65rem; }
+  .game-name { gap: 8px; }
   .game-name-text { overflow-wrap: anywhere; }
   .achievement-bar { display: none; }
 }
