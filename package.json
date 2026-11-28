@@ -1,0 +1,11 @@
+{
+  "name": "steam-games-library",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fetch": "node scripts/fetch-steam.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
