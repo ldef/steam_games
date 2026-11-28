@@ -87,16 +87,6 @@ h1 span { color: var(--accent); }
 .search input { width: 100%; border: 0; outline: 0; color: #eef2f8; background: transparent; font: inherit; }
 .search input::placeholder { color: #8190a2; }
 
-.sort-control select {
-  height: 42px;
-  padding: 0 32px 0 12px;
-  border: 1px solid #354252;
-  border-radius: 8px;
-  color: #e5ebf3;
-  background: #111821;
-  font: inherit;
-}
-
 .completed-control {
   display: flex;
   align-items: center;
@@ -115,7 +105,11 @@ h1 span { color: var(--accent); }
 
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
-th { padding: 14px 20px; color: #8695a7; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+th { padding: 0; color: #8695a7; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.sort-button { display: inline-flex; align-items: center; gap: 7px; padding: 14px 20px; border: 0; color: inherit; background: transparent; font: inherit; letter-spacing: inherit; text-align: left; text-transform: inherit; cursor: pointer; }
+.sort-button:hover, th[aria-sort="ascending"] .sort-button, th[aria-sort="descending"] .sort-button { color: #dce8f8; }
+.sort-button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.sort-indicator { min-width: 9px; color: var(--accent); font-size: .9rem; }
 td { padding: 16px 20px; border-top: 1px solid rgb(40 51 64 / 75%); color: #dce4ee; font-size: .92rem; }
 tbody tr { transition: background .15s ease; }
 tbody tr:hover { background: rgb(130 184 255 / 5%); }

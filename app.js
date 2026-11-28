@@ -3,11 +3,12 @@ const statusMessage = document.querySelector("#status");
 const tableWrap = document.querySelector("#table-wrap");
 const gameCount = document.querySelector("#game-count");
 const searchInput = document.querySelector("#search");
-const sortSelect = document.querySelector("#sort");
 const hideZeroAchievementsToggle = document.querySelector("#hide-zero-achievements");
 const completedToggle = document.querySelector("#completed");
 
 let allGames = [];
+let sortKey = "playtime";
+let sortDirection = "descending";
 
 function formatPlaytime(minutes) {
   const hours = Math.floor(minutes / 60);
@@ -28,25 +29,56 @@ function makeCell(text) {
   return cell;
 }
 
+function compareGames(a, b) {
+  let comparison = 0;
+  if (sortKey === "name") {
+    comparison = a.name.localeCompare(b.name, "fr");
+  } else {
+    const values = {
+      playtime: [a.playtimeMinutes, b.playtimeMinutes],
+      "last-played": [a.lastPlayedTimestamp, b.lastPlayedTimestamp],
+      achievements: [a.achievementRatio, b.achievementRatio],
+    }[sortKey];
+    const [valueA, valueB] = values;
+    if (valueA === null || valueB === null) {
+      return valueA === valueB ? 0 : valueA === null ? 1 : -1;
+    }
+    comparison = valueA - valueB;
+  }
+  return sortDirection === "ascending" ? comparison : -comparison;
+}
+
+function updateSortIndicators() {
+  for (const header of document.querySelectorAll("[data-sort-header]")) {
+    const active = header.dataset.sortHeader === sortKey;
+    header.setAttribute("aria-sort", active ? sortDirection : "none");
+    const indicator = header.querySelector(".sort-indicator");
+    indicator.textContent = active ? (sortDirection === "ascending" ? "↑" : "↓") : "";
+  }
+}
+
+function handleSortClick(event) {
+  const button = event.target.closest("[data-sort]");
+  if (!button) return;
+
+  if (button.dataset.sort === sortKey) {
+    sortDirection = sortDirection === "ascending" ? "descending" : "ascending";
+  } else {
+    sortKey = button.dataset.sort;
+    sortDirection = sortKey === "name" ? "ascending" : "descending";
+  }
+  render();
+}
+
 function render() {
   const query = searchInput.value.trim().toLocaleLowerCase("fr");
   const visibleGames = allGames
     .filter((game) => !hideZeroAchievementsToggle.checked || game.achievementsUnlocked !== 0)
     .filter((game) => !completedToggle.checked || game.isCompleted === true)
     .filter((game) => game.name.toLocaleLowerCase("fr").includes(query))
-    .sort((a, b) => {
-      switch (sortSelect.value) {
-        case "last-played":
-          return (b.lastPlayedTimestamp ?? 0) - (a.lastPlayedTimestamp ?? 0);
-        case "achievements":
-          return (b.achievementRatio ?? -1) - (a.achievementRatio ?? -1);
-        case "name":
-          return a.name.localeCompare(b.name, "fr");
-        default:
-          return b.playtimeMinutes - a.playtimeMinutes;
-      }
-    });
+    .sort(compareGames);
 
+  updateSortIndicators();
   gamesBody.replaceChildren();
   gameCount.textContent = `${visibleGames.length} jeu${visibleGames.length === 1 ? "" : "x"}`;
   if (visibleGames.length === 0) {
@@ -146,7 +178,7 @@ async function loadGames() {
 }
 
 searchInput.addEventListener("input", render);
-sortSelect.addEventListener("change", render);
+document.querySelector("thead").addEventListener("click", handleSortClick);
 hideZeroAchievementsToggle.addEventListener("change", render);
 completedToggle.addEventListener("change", render);
 loadGames();
