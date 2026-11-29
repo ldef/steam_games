@@ -64,7 +64,7 @@ function apiUrl(endpoint, params) {
   return url;
 }
 
-async function getAchievements(appid, steamId, apiKey) {
+async function getAchievements(appid, steamId, apiKey, cachedGame, activityChanged) {
   let total = null;
   let unlocked = null;
 
@@ -77,12 +77,34 @@ async function getAchievements(appid, steamId, apiKey) {
     );
     const schemaAchievements = schema?.game?.availableGameStats?.achievements;
     total = Array.isArray(schemaAchievements) ? schemaAchievements.length : 0;
-
-    if (total === 0) {
-      return { achievementsUnlocked: 0, achievementsTotal: 0 };
-    }
   } catch (error) {
     console.warn(`App ${appid}: achievement schema unavailable (${error.message})`);
+  }
+
+  if (total === 0) {
+    return {
+      achievementsUnlocked: 0,
+      achievementsTotal: 0,
+      playerStatsQueried: false,
+    };
+  }
+
+  const cachedStatsAvailable =
+    Number.isFinite(cachedGame?.achievementsUnlocked) &&
+    Number.isFinite(cachedGame?.achievementsTotal);
+  const totalChanged =
+    total !== null &&
+    cachedStatsAvailable &&
+    total !== cachedGame.achievementsTotal;
+  const refreshPlayerStats =
+    !cachedStatsAvailable || activityChanged || totalChanged;
+
+  if (!refreshPlayerStats) {
+    return {
+      achievementsUnlocked: cachedGame.achievementsUnlocked,
+      achievementsTotal: total ?? cachedGame.achievementsTotal,
+      playerStatsQueried: false,
+    };
   }
 
   try {
@@ -108,9 +130,15 @@ async function getAchievements(appid, steamId, apiKey) {
     console.warn(`App ${appid}: player achievements unavailable (${error.message})`);
   }
 
+  if (unlocked === null && cachedStatsAvailable && !totalChanged) {
+    unlocked = cachedGame.achievementsUnlocked;
+    if (total === null) total = cachedGame.achievementsTotal;
+  }
+
   return {
     achievementsUnlocked: unlocked,
     achievementsTotal: total,
+    playerStatsQueried: true,
   };
 }
 
@@ -131,15 +159,51 @@ async function main() {
     throw new Error("Steam API response did not contain an owned games list.");
   }
 
-  console.log(`Fetching achievements for ${games.length} games...`);
+  const previousGames = new Map();
+  try {
+    const cachedGames = JSON.parse(await readFile(outputPath, "utf8"));
+    if (Array.isArray(cachedGames)) {
+      for (const game of cachedGames) {
+        if (Number.isInteger(game.appid)) previousGames.set(game.appid, game);
+      }
+    } else {
+      console.warn("Existing games.json is not an array; achievement cache will be ignored.");
+    }
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      console.warn(`Could not read existing games.json cache (${error.message}).`);
+    }
+  }
+
+  console.log(`Checking achievement schemas for ${games.length} games...`);
   const result = [];
+  let playerStatsQueryCount = 0;
   for (const game of games) {
     const appid = Number(game.appid);
-    const { achievementsUnlocked, achievementsTotal } = await getAchievements(
+    const playtimeMinutes = Number.isFinite(Number(game.playtime_forever))
+      ? Number(game.playtime_forever)
+      : 0;
+    const lastPlayedTimestamp =
+      Number.isFinite(Number(game.rtime_last_played)) && Number(game.rtime_last_played) > 0
+        ? Number(game.rtime_last_played)
+        : null;
+    const cachedGame = previousGames.get(appid);
+    const activityChanged =
+      !cachedGame ||
+      cachedGame.playtimeMinutes !== playtimeMinutes ||
+      cachedGame.lastPlayedTimestamp !== lastPlayedTimestamp;
+    const {
+      achievementsUnlocked,
+      achievementsTotal,
+      playerStatsQueried,
+    } = await getAchievements(
       appid,
       steamId,
       apiKey,
+      cachedGame,
+      activityChanged,
     );
+    if (playerStatsQueried) playerStatsQueryCount += 1;
 
     result.push({
       appid,
@@ -148,13 +212,8 @@ async function main() {
         typeof game.img_icon_url === "string" && /^[\da-f]{1,64}$/i.test(game.img_icon_url)
           ? `https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/${appid}/${game.img_icon_url}.jpg`
           : null,
-      playtimeMinutes: Number.isFinite(Number(game.playtime_forever))
-        ? Number(game.playtime_forever)
-        : 0,
-      lastPlayedTimestamp:
-        Number.isFinite(Number(game.rtime_last_played)) && Number(game.rtime_last_played) > 0
-          ? Number(game.rtime_last_played)
-          : null,
+      playtimeMinutes,
+      lastPlayedTimestamp,
       achievementsUnlocked,
       achievementsTotal,
       isCompleted:
@@ -168,7 +227,9 @@ async function main() {
   const temporaryPath = `${outputPath}.tmp`;
   await writeFile(temporaryPath, `${JSON.stringify(result, null, 2)}\n`, "utf8");
   await rename(temporaryPath, outputPath);
-  console.log(`Wrote ${result.length} games to ${outputPath}`);
+  console.log(
+    `Wrote ${result.length} games to ${outputPath}; queried player achievements for ${playerStatsQueryCount} games.`,
+  );
 }
 
 main().catch((error) => {

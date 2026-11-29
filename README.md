@@ -18,3 +18,5 @@ Le collecteur utilise uniquement les modules intégrés à Node.js. Les erreurs 
 3. Lancez le workflow **Update Steam library and deploy** depuis l'onglet **Actions**, ou laissez la mise à jour quotidienne planifiée s'exécuter. Chaque push sur `main` déclenche également une mise à jour et un déploiement.
 
 Chaque exécution récupère les jeux et succès, puis déploie la page et `data/games.json` sur Pages. Le workflow peut aussi être lancé manuellement à tout moment.
+
+Le workflow conserve également le dernier `games.json` dans le cache GitHub Actions. À chaque collecte, il vérifie les schémas de succès pour détecter les changements de total, mais ne recharge les succès joueur que si le temps de jeu, la date de lancement ou le total de succès a changé. Les nouveaux jeux et les statistiques indisponibles sont retentés. Le premier lancement avec un cache vide récupère les statistiques accessibles de tous les jeux ; les suivants ne rafraîchissent que les jeux concernés.

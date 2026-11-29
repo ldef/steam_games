@@ -29,11 +29,25 @@ jobs:
         with:
           node-version: 20
 
+      - name: Restore previous games data
+        uses: actions/cache/restore@v4
+        with:
+          path: data/games.json
+          key: steam-games-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            steam-games-
+
       - name: Generate game data
         run: npm run fetch
         env:
           STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
           STEAM_ID: ${{ secrets.STEAM_ID }}
+
+      - name: Save updated games data
+        uses: actions/cache/save@v4
+        with:
+          path: data/games.json
+          key: steam-games-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Export game data to Google Drive
         run: npm run export:drive

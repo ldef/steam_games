@@ -11,7 +11,7 @@ const folderMimeType = "application/vnd.google-apps.folder";
 async function getDriveRootId(accessToken) {
   const url = new URL(`${driveFilesUrl}/root`);
   url.searchParams.set("fields", "id");
-  const rootFolder = await driveRequest(url, accessToken);
+  const rootFolder = await driveRequest(url, accessToken, {}, "Read Drive root folder");
   if (typeof rootFolder.id !== "string") {
     throw new Error("Google Drive did not return the root folder ID.");
   }
@@ -41,7 +41,7 @@ async function getAccessToken() {
   return result.access_token;
 }
 
-async function driveRequest(url, accessToken, options = {}) {
+async function driveRequest(url, accessToken, options = {}, operation = "Google Drive request") {
   const response = await fetch(url, {
     ...options,
     headers: {
@@ -52,7 +52,17 @@ async function driveRequest(url, accessToken, options = {}) {
   });
 
   if (!response.ok) {
-    throw new Error(`Google Drive request failed with HTTP ${response.status}.`);
+    const responseText = await response.text();
+    let details = responseText;
+    try {
+      const errorResponse = JSON.parse(responseText);
+      details = errorResponse.error?.message ?? responseText;
+      const reason = errorResponse.error?.errors?.[0]?.reason;
+      if (reason) details += ` (${reason})`;
+    } catch {
+      details = responseText;
+    }
+    throw new Error(`${operation} failed with HTTP ${response.status}: ${details}`);
   }
   return response.json();
 }
@@ -73,7 +83,7 @@ async function listFiles(accessToken, query) {
     if (pageToken) params.set("pageToken", pageToken);
     url.search = params;
 
-    const result = await driveRequest(url, accessToken);
+    const result = await driveRequest(url, accessToken, {}, "List Drive files");
     files.push(...(result.files ?? []));
     pageToken = result.nextPageToken;
   } while (pageToken);
@@ -88,15 +98,20 @@ async function findOrCreateGamesFolder(accessToken, rootFolderId) {
   );
   if (folders.length > 0) return folders[0];
 
-  const folder = await driveRequest(new URL(driveFilesUrl), accessToken, {
-    method: "POST",
-    headers: { "content-type": "application/json; charset=UTF-8" },
-    body: JSON.stringify({
-      name: "Games",
-      mimeType: folderMimeType,
-      parents: [rootFolderId],
-    }),
-  });
+  const folder = await driveRequest(
+    new URL(driveFilesUrl),
+    accessToken,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json; charset=UTF-8" },
+      body: JSON.stringify({
+        name: "Games",
+        mimeType: folderMimeType,
+        parents: [rootFolderId],
+      }),
+    },
+    "Create Games folder",
+  );
   if (typeof folder.id !== "string") {
     throw new Error("Google Drive did not return an ID for the Games folder.");
   }
@@ -132,14 +147,19 @@ async function uploadGamesJson(accessToken, folderId, existingFile, contents) {
     fields: "id,name,webViewLink",
   });
 
-  return driveRequest(url, accessToken, {
-    method: existingFile ? "PATCH" : "POST",
-    headers: {
-      "content-type": `multipart/related; boundary=${boundary}`,
-      "content-length": String(body.length),
+  return driveRequest(
+    url,
+    accessToken,
+    {
+      method: existingFile ? "PATCH" : "POST",
+      headers: {
+        "content-type": `multipart/related; boundary=${boundary}`,
+        "content-length": String(body.length),
+      },
+      body,
     },
-    body,
-  });
+    existingFile ? "Update games.json in Drive" : "Upload games.json to Drive",
+  );
 }
 
 async function main() {
