@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "fetch": "node scripts/fetch-steam.mjs"
+    "fetch": "node scripts/fetch-steam.mjs",
+    "export:drive": "node scripts/export-google-drive.mjs"
   },
   "engines": {
     "node": ">=20"
