@@ -6,6 +6,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dataPath = resolve(root, "data", "games.json");
 const tokenUrl = "https://oauth2.googleapis.com/token";
 const driveFilesUrl = "https://www.googleapis.com/drive/v3/files";
+const driveUploadFilesUrl = "https://www.googleapis.com/upload/drive/v3/files";
 const folderMimeType = "application/vnd.google-apps.folder";
 
 async function getDriveRootId(accessToken) {
@@ -139,8 +140,8 @@ async function uploadGamesJson(accessToken, folderId, existingFile, contents) {
     Buffer.from(`\r\n--${boundary}--`),
   ]);
   const endpoint = existingFile
-    ? `${driveFilesUrl}/${encodeURIComponent(existingFile.id)}`
-    : driveFilesUrl;
+    ? `${driveUploadFilesUrl}/${encodeURIComponent(existingFile.id)}`
+    : driveUploadFilesUrl;
   const url = new URL(endpoint);
   url.search = new URLSearchParams({
     uploadType: "multipart",
