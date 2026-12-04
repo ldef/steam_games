@@ -2,6 +2,10 @@ const gamesBody = document.querySelector("#games");
 const statusMessage = document.querySelector("#status");
 const tableWrap = document.querySelector("#table-wrap");
 const gameCount = document.querySelector("#game-count");
+const statGameCount = document.querySelector("#stat-game-count");
+const statPlaytime = document.querySelector("#stat-playtime");
+const statCompleted = document.querySelector("#stat-completed");
+const statLastPlayed = document.querySelector("#stat-last-played");
 const searchInput = document.querySelector("#search");
 const mobileSortSelect = document.querySelector("#mobile-sort");
 const hideZeroAchievementsToggle = document.querySelector("#hide-zero-achievements");
@@ -22,6 +26,24 @@ function formatLastPlayed(timestamp) {
   if (!Number.isFinite(timestamp) || timestamp <= 0) return "Jamais joué";
   return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" })
     .format(new Date(timestamp * 1000));
+}
+
+function updateDashboard() {
+  const totalPlaytime = allGames.reduce((total, game) => total + game.playtimeMinutes, 0);
+  const completedGames = allGames.filter((game) => game.isCompleted === true).length;
+  const lastPlayedTimestamp = allGames.reduce(
+    (latest, game) => Number.isFinite(game.lastPlayedTimestamp)
+      ? Math.max(latest, game.lastPlayedTimestamp)
+      : latest,
+    0,
+  );
+
+  statGameCount.textContent = String(allGames.length);
+  statPlaytime.textContent = formatPlaytime(totalPlaytime);
+  statCompleted.textContent = String(completedGames);
+  statLastPlayed.textContent = lastPlayedTimestamp > 0
+    ? formatLastPlayed(lastPlayedTimestamp)
+    : "Aucune activité";
 }
 
 function makeCell(text, label) {
@@ -184,6 +206,7 @@ async function loadGames() {
           ? game.achievementsUnlocked / game.achievementsTotal
           : null,
     }));
+    updateDashboard();
     render();
   } catch (error) {
     statusMessage.textContent = `Impossible de charger la bibliothèque (${error.message}).`;
